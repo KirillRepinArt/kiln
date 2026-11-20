@@ -252,12 +252,14 @@ function rowRoom() {
 /* side by side, the room a page has: the column's (#right) under the panel box's top — ONE definition for the
    picture's room and a panel's (measured from the stage it was the panel's own height: a shortened Queue's, for a frame) */
 function sideRoom() {
+  if (lay.pdrag && lay.pdrag.room != null) return lay.pdrag.room; // an edge held: the room as it was at the press
   const rp = $("rpanel");
   return Math.round($("right").clientHeight - (rp.offsetTop - (parseFloat(rp.style.marginTop) || 0)));
 }
 /* side by side, where that room starts on screen (the window's px): the same box sideRoom measures, so a picture page
    and a panel share it — the layout pass's numbers are the window's on both axes */
 function sideRoomTop() {
+  if (lay.pdrag && lay.pdrag.roomTop != null) return lay.pdrag.roomTop; // an edge held: as it was at the press
   const rt = $("right"),
     rp = $("rpanel");
   return layoutRect(rt).top + rt.clientTop + (rp.offsetTop - (parseFloat(rp.style.marginTop) || 0));
@@ -289,11 +291,13 @@ function sidePass() {
     el = vert ? $("lcol") : /** @type {HTMLElement} */ (document.querySelector(".app")),
     prop = vert ? "--sw" : "--cw",
     question = !!asked;
-  let r = passAtWidthNow(boxSizes()),
+  const cur = Math.round(parseFloat(el.style.getPropertyValue(prop)) || 0),
+    now = sizesNow(cur);
+  let r = passAtWidthNow(now.sizes),
     w = Math.round(r.out.box.w);
   /* the box already has the width the pass gives: what it read is read at that width — no measuring round */
-  if (Math.abs(w - (parseFloat(el.style.getPropertyValue(prop)) || 0)) < 0.5) {
-    if (!question) lay.measured = heightsNow();
+  if (Math.abs(w - cur) < 0.5) {
+    if (!question) lay.measured = now.heights;
     return r;
   }
   for (let i = 0; i < 3; i++) {
@@ -343,6 +347,19 @@ function showsKey() {
     document.body.className,
     devicePixelRatio,
   ].join("\u0002");
+}
+/** the box's sizes at the width it has now: kept like the others (by the width and what the box shows) — read off the
+ * page only on a miss @param {number} cur */
+function sizesNow(cur) {
+  const key = cur + "" + showsKey(),
+    had = measured.get(key);
+  if (had) return had;
+  const m = { sizes: boxSizes(), heights: heightsNow() };
+  if (cur) {
+    if (measured.size > 32) measured.clear();
+    measured.set(key, m);
+  }
+  return m;
 }
 /** the measuring step, on a miss: the width applied, the chips capped at it (the chips' answer), the sizes read, the
  * box's current width put back (its glide runs from it) — one task, nothing painted between; a question also puts the
@@ -616,6 +633,9 @@ export function passDragStart(edge, pointer) {
     scale: P.kept.scale ?? 1,
     w: P.kept.w,
     h: P.kept.h,
+    /* the room: one of the sizes the press freezes — nothing a drag does changes it (read here, not on every move) */
+    room: sideRoom(),
+    roomTop: sideRoomTop(),
   };
   lay.drag = true;
   return true;

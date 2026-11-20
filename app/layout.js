@@ -291,13 +291,11 @@ function sidePass() {
     el = vert ? $("lcol") : /** @type {HTMLElement} */ (document.querySelector(".app")),
     prop = vert ? "--sw" : "--cw",
     question = !!asked;
-  const cur = Math.round(parseFloat(el.style.getPropertyValue(prop)) || 0),
-    now = sizesNow(cur);
-  let r = passAtWidthNow(now.sizes),
+  let r = passAtWidthNow(boxSizes()),
     w = Math.round(r.out.box.w);
   /* the box already has the width the pass gives: what it read is read at that width — no measuring round */
-  if (Math.abs(w - cur) < 0.5) {
-    if (!question) lay.measured = now.heights;
+  if (Math.abs(w - (parseFloat(el.style.getPropertyValue(prop)) || 0)) < 0.5) {
+    if (!question) lay.measured = heightsNow();
     return r;
   }
   for (let i = 0; i < 3; i++) {
@@ -347,19 +345,6 @@ function showsKey() {
     document.body.className,
     devicePixelRatio,
   ].join("\u0002");
-}
-/** the box's sizes at the width it has now: kept like the others (by the width and what the box shows) — read off the
- * page only on a miss @param {number} cur */
-function sizesNow(cur) {
-  const key = cur + "" + showsKey(),
-    had = measured.get(key);
-  if (had) return had;
-  const m = { sizes: boxSizes(), heights: heightsNow() };
-  if (cur) {
-    if (measured.size > 32) measured.clear();
-    measured.set(key, m);
-  }
-  return m;
 }
 /** the measuring step, on a miss: the width applied, the chips capped at it (the chips' answer), the sizes read, the
  * box's current width put back (its glide runs from it) — one task, nothing painted between; a question also puts the

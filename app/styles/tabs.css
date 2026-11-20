@@ -8,6 +8,7 @@
   height: 52px;
 } /* as wide as its buttons; no glide of its own: it follows the plate (plate.js placeBar — its one owner; G4) */
 .right .tabs {
+  flex: none; /* its height is its own: a panel past its limit never squeezes it (the room under it stays constant — layout.js sideRoom) */
   pointer-events: none;
   align-self: flex-start;
   max-width: none;
